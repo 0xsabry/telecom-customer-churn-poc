@@ -172,6 +172,9 @@ def prepare_features(train_df, test_df, target):
     cat_cols = xtr.select_dtypes(include=["object"]).columns.tolist()
     num_cols = [c for c in xtr.columns if c not in cat_cols]
     med = xtr[num_cols].median(numeric_only=True)
+    # A numeric column that is entirely missing in training has no median.
+    # Use a finite neutral baseline so NaNs do not propagate through scaling.
+    med = med.fillna(0.0)
     xtr_num = xtr[num_cols].fillna(med).astype(float)
     xte_num = xte[num_cols].fillna(med).astype(float)
     mu = xtr_num.mean()
