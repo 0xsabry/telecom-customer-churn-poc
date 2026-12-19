@@ -1,9 +1,14 @@
 import unittest
 
 import numpy as np
+import pandas as pd
 from sklearn.metrics import average_precision_score, roc_auc_score
 
-from src.gci_telecom_churn_analysis import auc_score, average_precision
+from src.gci_telecom_churn_analysis import (
+    auc_score,
+    average_precision,
+    prepare_features,
+)
 
 
 class BinaryRankingMetricTests(unittest.TestCase):
@@ -37,6 +42,28 @@ class BinaryRankingMetricTests(unittest.TestCase):
             with self.subTest(metric=metric.__name__):
                 with self.assertRaisesRegex(ValueError, "each class"):
                     metric([1, 1], [0.2, 0.8])
+
+    def test_feature_preparation_handles_all_missing_training_numeric_column(self):
+        train = pd.DataFrame({
+            "Customer_ID": [1, 2],
+            "churn": [0, 1],
+            "empty_feature": [np.nan, np.nan],
+            "usage": [10.0, 20.0],
+        })
+        test = pd.DataFrame({
+            "Customer_ID": [3],
+            "churn": [0],
+            "empty_feature": [np.nan],
+            "usage": [30.0],
+        })
+
+        X_train, X_test, feature_names = prepare_features(train, test, "churn")
+
+        self.assertEqual(feature_names, ["empty_feature", "usage"])
+        self.assertTrue(np.isfinite(X_train).all())
+        self.assertTrue(np.isfinite(X_test).all())
+        np.testing.assert_array_equal(X_train[:, 0], [0.0, 0.0])
+        np.testing.assert_array_equal(X_test[:, 0], [0.0])
 
 
 if __name__ == "__main__":
